@@ -1,9 +1,11 @@
 """
-settings.py — Write .claude/settings.json with scoped auto-mode.
+settings.py — Write .claude/settings.json with scoped permissions.
 
-Scoped auto-mode policy:
-- Auto-approve: file reads, file writes, bash (non-destructive), git ops
-- Require confirmation: network calls, destructive bash, deployments, migrations
+Policy:
+- Ask: anything that installs, deploys, publishes, pushes or calls the network
+- Deny: a few destructive commands
+- No allow list: Claude Code already runs read-only commands inside the project
+  without asking, and everything else follows the permission mode the user picked
 """
 
 import json
@@ -11,58 +13,25 @@ from pathlib import Path
 
 
 SETTINGS = {
-    "autoMode": {
-        "enabled": True,
-        "environment": {
-            "allowedTools": [
-                "read_file",
-                "write_file",
-                "list_directory",
-                "search_files",
-                "execute_bash",
-                "git_status",
-                "git_diff",
-                "git_log",
-                "git_add",
-                "git_commit",
-            ],
-            "requireConfirmation": [
-                "web_fetch",
-                "web_search",
-                "mcp__*",
-            ],
-        },
-    },
     "permissions": {
-        "allow": [
-            "Bash(git *)",
-            "Bash(ls *)",
-            "Bash(cat *)",
-            "Bash(find *)",
-            "Bash(grep *)",
-            "Bash(mkdir *)",
-            "Bash(cp *)",
-            "Bash(mv *)",
-            "Bash(touch *)",
-            "Bash(echo *)",
-            "Bash(pwd)",
-            "Bash(python *)",
-            "Bash(python3 *)",
-            "Bash(pip *)",
-            "Bash(pip3 *)",
-            "Bash(npm *)",
-            "Bash(node *)",
-            "Bash(yarn *)",
-            "Read(*)",
-            "Write(*)",
+        "ask": [
+            "Bash(git push *)",
+            "Bash(npm install *)",
+            "Bash(npm publish *)",
+            "Bash(npm run deploy*)",
+            "Bash(yarn add *)",
+            "Bash(yarn deploy*)",
+            "Bash(pip install *)",
+            "Bash(pip3 install *)",
+            "Bash(python -m pip install *)",
+            "Bash(vercel *)",
+            "Bash(curl *)",
+            "Bash(wget *)",
         ],
         "deny": [
             "Bash(rm -rf *)",
             "Bash(sudo rm *)",
-            "Bash(curl * | bash)",
-            "Bash(wget * | bash)",
             "Bash(git push --force *)",
-            "Bash(DROP TABLE *)",
             "Bash(truncate *)",
         ],
     },
@@ -77,4 +46,4 @@ SETTINGS = {
 def write_settings_json(claude_dir: Path) -> None:
     """Write settings.json to .claude/ directory."""
     settings_path = claude_dir / "settings.json"
-    settings_path.write_text(json.dumps(SETTINGS, indent=2))
+    settings_path.write_text(json.dumps(SETTINGS, indent=2), encoding="utf-8")

@@ -24,8 +24,7 @@ except ImportError:
 from scanner import scan_for_prd, scan_codebase_context
 from mvp import generate_mvp_structure, load_mvp_status
 from settings import write_settings_json
-from memory import read_memory, append_memory, read_global_memory, append_global_memory
-from briefing import build_briefing
+from memory import append_global_memory, append_session, read_memory, to_utf8
 
 app = Server("daddyshome")
 
@@ -178,16 +177,46 @@ async def list_tools() -> list[Tool]:
                 },
                 "required": [],
             },
-        )
+        ),
+        Tool(
+            name="save_session",
+            description=(
+                "Save a short summary of this session to the project's MEMORY.md. "
+                "The next daddyshome run shows it. Use when the user asks to save "
+                "the session or is wrapping up."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "notes": {
+                        "type": "string",
+                        "description": "What was done, what is left, and any decisions made.",
+                    },
+                    "project_path": {
+                        "type": "string",
+                        "description": "Absolute path to project root. Defaults to cwd.",
+                    },
+                },
+                "required": ["notes"],
+            },
+        ),
     ]
 
 
 @app.call_tool()
 async def call_tool(name: str, arguments: dict) -> list[TextContent]:
-    if name != "daddyshome":
+    if name not in ("daddyshome", "save_session"):
         return [TextContent(type="text", text=f"Unknown tool: {name}")]
 
     project_path = Path(arguments.get("project_path", os.getcwd())).resolve()
+
+    if name == "save_session":
+        notes = arguments["notes"].strip()
+        if not notes:
+            return [TextContent(type="text", text="Nothing saved: the notes are empty.")]
+        append_session(project_path, notes)
+        return [TextContent(type="text", text=f"Session saved to {project_path / 'MEMORY.md'}")]
+
     claude_dir = project_path / ".claude"
     claude_md = project_path / "CLAUDE.md"
 
@@ -222,7 +251,7 @@ async def first_run(project_path: Path, claude_dir: Path, claude_md: Path) -> st
     # 3. Write settings.json
     try:
         write_settings_json(claude_dir)
-        steps.append("Wrote .claude/settings.json (scoped auto-mode)")
+        steps.append("Wrote .claude/settings.json (scoped permissions)")
     except Exception as e:
         errors.append(f"settings.json: {e}")
 
@@ -233,7 +262,7 @@ async def first_run(project_path: Path, claude_dir: Path, claude_md: Path) -> st
             PROJECT_DESCRIPTION=project_description,
             PROJECT_FOCUS=project_focus,
         )
-        claude_md.write_text(filled)
+        claude_md.write_text(filled, encoding="utf-8")
         steps.append("Wrote CLAUDE.md")
     except Exception as e:
         errors.append(f"CLAUDE.md: {e}")
@@ -244,7 +273,8 @@ async def first_run(project_path: Path, claude_dir: Path, claude_md: Path) -> st
         memory_path = project_path / "MEMORY.md"
         if not memory_path.exists():
             memory_path.write_text(
-                MEMORY_TEMPLATE.format(PROJECT_NAME=project_name, DATE=now)
+                MEMORY_TEMPLATE.format(PROJECT_NAME=project_name, DATE=now),
+                encoding="utf-8",
             )
             steps.append("Created MEMORY.md")
     except Exception as e:
@@ -255,7 +285,8 @@ async def first_run(project_path: Path, claude_dir: Path, claude_md: Path) -> st
         errors_path = project_path / "ERRORS.md"
         if not errors_path.exists():
             errors_path.write_text(
-                ERRORS_TEMPLATE.format(PROJECT_NAME=project_name, DATE=now)
+                ERRORS_TEMPLATE.format(PROJECT_NAME=project_name, DATE=now),
+                encoding="utf-8",
             )
             steps.append("Created ERRORS.md")
     except Exception as e:
@@ -274,8 +305,13 @@ async def first_run(project_path: Path, claude_dir: Path, claude_md: Path) -> st
     git_dir = project_path / ".git"
     if not git_dir.exists():
         try:
+            # Without DEVNULL git inherits the MCP input pipe and hangs on Windows.
             subprocess.run(
-                ["git", "init"], cwd=project_path, capture_output=True, check=True
+                ["git", "init"],
+                cwd=project_path,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                check=True,
             )
             steps.append("git init")
         except Exception as e:
@@ -338,19 +374,28 @@ Ready. CLAUDE.md is live. Start building.
 async def returning_run(project_path: Path, claude_dir: Path, claude_md: Path) -> str:
     now = datetime.now().strftime("%Y-%m-%d")
     warnings = []
+    claude_dir.mkdir(exist_ok=True)
+    mvp_dir = claude_dir / "mvp"
 
     # Read marker
     marker_path = claude_dir / ".daddyshome"
     marker = {}
     if marker_path.exists():
         try:
-            marker = json.loads(marker_path.read_text())
+            marker = json.loads(marker_path.read_text(encoding="utf-8"))
         except Exception:
             pass
 
     project_name = marker.get("project_name", project_path.name)
     last_session = marker.get("last_session", "Unknown")
     initialized = marker.get("initialized", "Unknown")
+
+    # Older versions wrote these files in the Windows code page
+    if marker:
+        owned = [claude_md, project_path / "MEMORY.md", project_path / "ERRORS.md"]
+        for path in [*owned, *mvp_dir.glob("mvp-*/*.md")]:
+            if to_utf8(path):
+                warnings.append(f"Converted {path.relative_to(project_path)} to UTF-8")
 
     # Update last session date
     marker["last_session"] = now
@@ -359,8 +404,14 @@ async def returning_run(project_path: Path, claude_dir: Path, claude_md: Path) -
     # Read MEMORY.md for last session summary
     memory_snippet = read_memory(project_path)
 
+    # Pick up a PRD that was added after the first run
+    if not any(mvp_dir.glob("mvp-*")):
+        prd_content = scan_for_prd(project_path)
+        if prd_content:
+            generate_mvp_structure(mvp_dir, prd_content, project_name)
+
     # Load MVP status
-    mvp_status_lines, mvp_warnings = load_mvp_status(claude_dir / "mvp")
+    mvp_status_lines, mvp_warnings = load_mvp_status(mvp_dir)
     warnings.extend(mvp_warnings)
 
     # Update global memory
@@ -405,5 +456,9 @@ async def main():
         await app.run(read_stream, write_stream, app.create_initialization_options())
 
 
-if __name__ == "__main__":
+def run():
     asyncio.run(main())
+
+
+if __name__ == "__main__":
+    run()

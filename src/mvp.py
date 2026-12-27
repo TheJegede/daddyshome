@@ -121,11 +121,12 @@ def generate_mvp_structure(mvp_dir: Path, prd_content: str, project_name: str) -
         tasks_content = _generate_tasks_from_content(
             section["content"], num, title
         )
-        (mvp_folder / "tasks.md").write_text(tasks_content)
+        (mvp_folder / "tasks.md").write_text(tasks_content, encoding="utf-8")
 
         # Generate notes.md
         (mvp_folder / "notes.md").write_text(
-            f"# MVP {num}: {title} — Notes\n\n<!-- Free-form notes here -->\n"
+            f"# MVP {num}: {title} — Notes\n\n<!-- Free-form notes here -->\n",
+            encoding="utf-8",
         )
 
         # Write status.json
@@ -187,21 +188,22 @@ def load_mvp_status(mvp_dir: Path) -> tuple[list[str], list[str]]:
 
         # Recount tasks from tasks.md (source of truth)
         if tasks_file.exists():
-            tasks_text = tasks_file.read_text()
+            tasks_text = tasks_file.read_text(encoding="utf-8", errors="replace")
             total = tasks_text.count("- [ ]") + tasks_text.count("- [x]")
             completed = tasks_text.count("- [x]")
 
-            # Auto-detect completion
-            if total > 0 and completed == total and status != STATUS_COMPLETE:
+            # Complete when every task is checked, unlock when the previous MVP is done
+            if total > 0 and completed == total:
                 status = STATUS_COMPLETE
-                status_data["status"] = STATUS_COMPLETE
-                status_data["completed_tasks"] = completed
+            elif status == STATUS_LOCKED and prev_complete:
+                status = STATUS_IN_PROGRESS
+
+            if status != status_data.get("status"):
+                status_data["status"] = status
                 status_data["last_updated"] = datetime.now().strftime("%Y-%m-%d")
-                status_file.write_text(json.dumps(status_data, indent=2))
-            else:
-                status_data["total_tasks"] = total
-                status_data["completed_tasks"] = completed
-                status_file.write_text(json.dumps(status_data, indent=2))
+            status_data["total_tasks"] = total
+            status_data["completed_tasks"] = completed
+            status_file.write_text(json.dumps(status_data, indent=2))
         else:
             total = status_data.get("total_tasks", 0)
             completed = status_data.get("completed_tasks", 0)

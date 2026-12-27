@@ -8,11 +8,11 @@ version = "0.1.0"
 description = "Claude Code MCP server — project scaffolding and session resumption"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp>=1.0.0",
+    "mcp>=1.0,<2",
 ]
 
 [project.scripts]
-daddyshome = "server:main"
+daddyshome = "server:run"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]

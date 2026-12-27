@@ -16,8 +16,13 @@ from typing import Optional
 SKIP_DIRS = {
     "node_modules", ".git", "__pycache__", ".venv", "venv",
     "dist", "build", ".next", ".nuxt", "coverage", ".pytest_cache",
-    "env", ".env", "logs", "tmp", ".terraform", "vendor",
+    "env", ".env", "logs", "tmp", ".terraform", "vendor", ".claude",
 }
+
+DOC_EXTENSIONS = (".md", ".txt", ".rst")
+
+# Instruction files and our own logs, never a plan
+NOT_A_PRD = {"claude.md", "agents.md", "memory.md", "errors.md"}
 
 SKIP_EXTENSIONS = {
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".woff",
@@ -57,14 +62,18 @@ def _should_skip(path: Path) -> bool:
 
 
 def _name_score(filename: str) -> int:
-    """Score a filename for PRD likelihood. Higher = more likely."""
+    """Score a filename for PRD likelihood. 0 = not a plan by name."""
     lower = filename.lower().replace("-", "_")
+    if not lower.endswith(DOC_EXTENSIONS):
+        return 0
     score = 0
     for signal in PRD_NAME_SIGNALS:
+        if signal == "requirements" and lower.endswith(".txt"):
+            continue  # pip's requirements.txt
         if signal in lower:
             score += 2
-    if lower.endswith(".md") or lower.endswith(".txt"):
-        score += 1
+    if "prd" in lower:
+        score += 3  # PRD.md beats ARCHITECTURE.md
     return score
 
 
@@ -110,7 +119,7 @@ def scan_for_prd(project_path: Path, max_candidates: int = 5) -> Optional[str]:
         for root, dirs, files in os.walk(project_path):
             dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
             for filename in files:
-                if filename.endswith(".md") or filename.endswith(".txt"):
+                if filename.lower().endswith(DOC_EXTENSIONS) and filename.lower() not in NOT_A_PRD:
                     md_files.append(Path(root) / filename)
 
         for file_path in md_files[:20]:  # Cap at 20 to limit token usage
@@ -154,7 +163,7 @@ def scan_codebase_context(project_path: Path) -> dict:
     if pkg.exists():
         try:
             import json
-            data = json.loads(pkg.read_text())
+            data = json.loads(pkg.read_text(encoding="utf-8"))
             context["name"] = data.get("name", context["name"])
             context["description"] = data.get("description", "")
         except Exception:
@@ -165,7 +174,7 @@ def scan_codebase_context(project_path: Path) -> dict:
         pyproj = project_path / "pyproject.toml"
         if pyproj.exists():
             try:
-                text = pyproj.read_text()
+                text = pyproj.read_text(encoding="utf-8")
                 for line in text.splitlines():
                     if line.startswith("name"):
                         context["name"] = line.split("=")[-1].strip().strip('"').strip("'")
@@ -180,7 +189,7 @@ def scan_codebase_context(project_path: Path) -> dict:
             readme = project_path / readme_name
             if readme.exists():
                 try:
-                    lines = readme.read_text(errors="ignore").splitlines()[:30]
+                    lines = readme.read_text(encoding="utf-8", errors="ignore").splitlines()[:30]
                     # Use first non-empty, non-heading line as description
                     for line in lines:
                         stripped = line.strip().lstrip("#").strip()
