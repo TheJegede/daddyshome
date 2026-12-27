@@ -85,6 +85,15 @@ class DaddyshomeTest(unittest.TestCase):
         self.call()
         self.assertIn("MVP 0: Setup", self.call())
 
+    def test_plan_checkboxes_are_kept_not_doubled(self):
+        self.write("PRD.md", "## Phase 1: Core\n- [x] Set up repo\n- [X] Pick a name\n1. [ ] Test\n- Build login\n")
+        self.assertIn("MVP 1: Core (4 tasks)", self.call())
+        tasks = self.read(".claude/mvp/mvp-1/tasks.md")
+        self.assertIn(
+            "- [x] Set up repo\n- [x] Pick a name\n- [ ] Test\n- [ ] Build login\n", tasks
+        )
+        self.assertIn("in progress (2/4 tasks)", self.call())
+
     def test_capital_x_counts_as_done(self):
         self.write("PRD.md", PRD)
         self.call()

@@ -78,13 +78,14 @@ def _generate_tasks_from_content(content: str, mvp_number: int, title: str) -> s
 
     extracted_tasks = []
     for m in task_matches:
-        task = (m[0] or m[1]).strip()
-        if task and len(task) > 5:
-            extracted_tasks.append(task)
+        # Keep a checkbox the plan already has, with its state
+        box, task = re.match(r"(\[[ xX]\]\s+)?(.*)", (m[0] or m[1]).strip()).groups()
+        if box or len(task) > 5:
+            mark = "x" if box and "x" in box.lower() else " "
+            extracted_tasks.append(f"- [{mark}] {task}")
 
     if extracted_tasks:
-        for task in extracted_tasks:
-            lines.append(f"- [ ] {task}")
+        lines.extend(extracted_tasks)
     else:
         # No structured tasks found — extract key sentences as tasks
         sentences = re.split(r"[.!?]\s+", content)
@@ -138,7 +139,7 @@ def generate_mvp_structure(mvp_dir: Path, prd_content: str, project_name: str) -
 
         # Write status.json
         status = STATUS_IN_PROGRESS if i == 0 else STATUS_LOCKED
-        total_tasks = tasks_content.count("- [ ]")
+        total_tasks = tasks_content.count("- [ ]") + tasks_content.count("- [x]")
         status_data = {
             "mvp": num,
             "title": title,
