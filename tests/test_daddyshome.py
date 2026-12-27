@@ -71,6 +71,27 @@ class DaddyshomeTest(unittest.TestCase):
         self.write(".claude/mvp/mvp-1/tasks.md", tasks.replace("- [ ]", "- [x]"))
         self.assertIn("MVP 2: Api — in progress (0/1 tasks)", self.call())
 
+    def test_repeated_phase_numbers_keep_every_section(self):
+        self.write("PRD.md", "## Phase 1: Core\n- Build the core\n## Sprint 1\n- Build the api\n")
+        self.call()
+        self.assertIn("Build the core", self.read(".claude/mvp/mvp-1/tasks.md"))
+        self.assertIn("Build the api", self.read(".claude/mvp/mvp-2/tasks.md"))
+        briefing = self.call()
+        self.assertIn("MVP 1: Phase 1: Core", briefing)
+        self.assertIn("MVP 2: Sprint 1 — locked", briefing)
+
+    def test_unique_phase_numbers_are_kept(self):
+        self.write("PRD.md", "## Phase 0: Setup\n- Set things up\n## Phase 1: Core\n- Build it\n")
+        self.call()
+        self.assertIn("MVP 0: Setup", self.call())
+
+    def test_capital_x_counts_as_done(self):
+        self.write("PRD.md", PRD)
+        self.call()
+        tasks = self.read(".claude/mvp/mvp-1/tasks.md")
+        self.write(".claude/mvp/mvp-1/tasks.md", tasks.replace("- [ ]", "- [X]"))
+        self.assertIn("MVP 1: Core 🚀 — complete", self.call())
+
     def test_prd_added_after_first_run(self):
         self.call()
         self.assertIn("No MVP structure found", self.call())

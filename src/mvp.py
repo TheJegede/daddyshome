@@ -33,7 +33,7 @@ def _extract_mvp_sections(prd_content: str) -> list[dict]:
 
     # Patterns to detect MVP/phase/milestone headings
     heading_pattern = re.compile(
-        r"^#{1,4}\s*(?:MVP|Phase|Milestone|Sprint|Stage)\s*(\d+)[:\s-]*(.*)$",
+        r"^#{1,4}\s*(?:MVP|Phase|Milestone|Sprint|Stage)\s*(\d+)[: \t-]*(.*)$",
         re.IGNORECASE | re.MULTILINE,
     )
 
@@ -47,6 +47,13 @@ def _extract_mvp_sections(prd_content: str) -> list[dict]:
             end = matches[i + 1].start() if i + 1 < len(matches) else len(prd_content)
             content = prd_content[start:end].strip()
             sections.append({"number": number, "title": title, "content": content})
+
+        # "Phase 1" and "Sprint 1" would share a folder: number by order instead,
+        # and keep the full heading as the title so the original number still shows
+        if len({s["number"] for s in sections}) < len(sections):
+            for order, (section, match) in enumerate(zip(sections, matches), start=1):
+                section["number"] = order
+                section["title"] = match.group(0).lstrip("#").strip()
     else:
         # No explicit sections found — treat entire PRD as MVP 1
         sections.append({"number": 1, "title": "Initial MVP", "content": prd_content})
@@ -188,7 +195,7 @@ def load_mvp_status(mvp_dir: Path) -> tuple[list[str], list[str]]:
 
         # Recount tasks from tasks.md (source of truth)
         if tasks_file.exists():
-            tasks_text = tasks_file.read_text(encoding="utf-8", errors="replace")
+            tasks_text = tasks_file.read_text(encoding="utf-8", errors="replace").lower()
             total = tasks_text.count("- [ ]") + tasks_text.count("- [x]")
             completed = tasks_text.count("- [x]")
 
