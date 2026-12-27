@@ -12,7 +12,7 @@ Date:     2025-01-15
 
 Setup log:
 ✅ Created .claude/ directory
-✅ Wrote .claude/settings.json (scoped auto-mode)
+✅ Wrote .claude/settings.json (scoped permissions)
 ✅ Wrote CLAUDE.md
 ✅ Created MEMORY.md
 ✅ Created ERRORS.md

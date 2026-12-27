@@ -10,7 +10,7 @@ Type `daddyshome` in Claude Code. That's it.
 
 **First run** (no `.claude/` or `CLAUDE.md` detected):
 
-- Creates `.claude/settings.json` with scoped auto-mode
+- Creates `.claude/settings.json` that asks before pushing, deploying or installing
 - Writes `CLAUDE.md` with your rules and auto-filled project context
 - Creates `MEMORY.md` and `ERRORS.md` for decision and failure logging
 - Updates `~/.claude/MEMORY.md` global session history
@@ -21,6 +21,7 @@ Type `daddyshome` in Claude Code. That's it.
 **Returning run** (`.claude/` or `CLAUDE.md` already exists):
 
 - Reads last session from `MEMORY.md`
+- Generates the MVP structure if you have added a PRD since the first run
 - Checks MVP gate status and warns if gates are incomplete
 - Auto-activates skills
 - Prints a structured briefing so you pick up exactly where you left off
@@ -66,10 +67,11 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 The script will:
 - Install Python dependencies
-- Register the MCP server in your Claude Code config
+- Check that the server loads
+- Register the MCP server with Claude Code for all projects (`claude mcp add`)
 - Install the skill to `~/.claude/skills/daddyshome/`
-- Set up global `~/.claude/MEMORY.md`
-- Verify everything loaded correctly
+
+Claude Code runs the server from this folder, so keep it. Re-run the installer if you move it.
 
 ### 4. Restart Claude Code
 
@@ -90,6 +92,8 @@ daddy's home
 ```
 
 All three work.
+
+Before you stop, say `save session`. Claude writes a short summary to `MEMORY.md`, and the next `daddyshome` run shows it.
 
 ---
 
@@ -155,6 +159,7 @@ daddyshome/
 │   └── memory.py           # MEMORY.md read/write
 ├── skill/
 │   └── SKILL.md            # Claude Code skill wrapper
+├── tests/                  # python -m unittest discover tests
 ├── install.ps1             # Windows installer
 ├── pyproject.toml
 └── README.md

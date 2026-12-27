@@ -5,7 +5,7 @@ description: >
   Trigger this skill whenever the user says "daddyshome", "daddy's home",
   "/daddyshome", "initialize project", "set up my claude environment",
   "scaffold my project", or "resume session". On first run: creates .claude/,
-  CLAUDE.md, MEMORY.md, ERRORS.md, settings.json (scoped auto-mode), git repo,
+  CLAUDE.md, MEMORY.md, ERRORS.md, settings.json (scoped permissions), git repo,
   and MVP structure parsed from PRD. On returning runs: loads context, checks
   MVP gates, verifies skills active, prints structured briefing. Always trigger
   this when starting or resuming any Claude Code session — even if user doesn't
@@ -33,7 +33,7 @@ If the MCP server is not running, see [reference/manual-fallback.md](reference/m
 
 1. Scan codebase for project context (token-conscious)
 2. Create `.claude/` directory
-3. Write `settings.json` — scoped auto-mode
+3. Write `settings.json` — asks before push, deploy, install
 4. Write `CLAUDE.md` — from template with auto-filled placeholders
 5. Create `MEMORY.md` + `ERRORS.md` (project-level)
 6. Update `~/.claude/MEMORY.md` (global)
@@ -44,8 +44,20 @@ If the MCP server is not running, see [reference/manual-fallback.md](reference/m
 ## Returning run (`.claude/` or `CLAUDE.md` exists)
 
 1. Read `MEMORY.md` for last session context
-2. Check MVP statuses + soft gate warnings
-3. Print structured briefing
+2. Generate MVP structure if a PRD was added since the first run
+3. Check MVP statuses, unlock the next MVP, soft gate warnings
+4. Print structured briefing
+
+## Saving a session
+
+When the user says "save session" or is wrapping up, call:
+
+```
+Tool: save_session
+Arguments: { "notes": "<what was done, what is left, decisions>", "project_path": "<cwd>" }
+```
+
+The next returning run shows these notes.
 
 ## After briefing: activate skills
 

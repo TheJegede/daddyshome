@@ -1,20 +1,12 @@
 # Installation
 
-```bash
-# Clone or copy daddyshome/ to your tools directory
-cd /path/to/daddyshome
-pip install -e .
+On Windows, run `install.ps1` from the cloned repo. By hand:
 
-# Add to Claude Code MCP config (~/.claude/claude_desktop_config.json or settings)
-{
-  "mcpServers": {
-    "daddyshome": {
-      "command": "python",
-      "args": ["/path/to/daddyshome/src/server.py"],
-      "type": "stdio"
-    }
-  }
-}
+```bash
+cd /path/to/daddyshome
+cp src/server.template.py src/server.py   # then fill in your details
+pip install "mcp>=1.0,<2"
+claude mcp add --scope user daddyshome python /path/to/daddyshome/src/server.py
 ```
 
 Then in Claude Code, `/daddyshome` or saying "daddy's home" triggers this skill + MCP.
@@ -23,7 +15,7 @@ Then in Claude Code, `/daddyshome` or saying "daddy's home" triggers this skill 
 
 | File | Scope | Purpose |
 |------|-------|---------|
-| `.claude/settings.json` | Project | Auto-mode permissions |
+| `.claude/settings.json` | Project | Permission rules |
 | `.claude/.daddyshome` | Project | First-run marker + metadata |
 | `.claude/mvp/mvp-{N}/tasks.md` | Project | Task checklist per MVP |
 | `.claude/mvp/mvp-{N}/status.json` | Project | Machine-readable MVP status |
