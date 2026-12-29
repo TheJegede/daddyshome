@@ -7,6 +7,8 @@ name = "daddyshome"
 version = "0.2.0"
 description = "Claude Code MCP server — project scaffolding and session resumption"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "mcp>=1.0,<2",
