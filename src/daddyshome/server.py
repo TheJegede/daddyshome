@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 daddyshome MCP Server
 Scaffolds and resumes Claude Code project sessions.
@@ -21,10 +20,11 @@ except ImportError:
     print("MCP SDK not found. Run: pip install mcp", file=sys.stderr)
     sys.exit(1)
 
-from scanner import scan_for_prd, scan_codebase_context
-from mvp import generate_mvp_structure, load_mvp_status
-from settings import write_settings_json
-from memory import append_global_memory, append_session, read_memory, to_utf8
+from .scanner import scan_for_prd, scan_codebase_context
+from .mvp import generate_mvp_structure, load_mvp_status
+from .settings import write_settings_json
+from .memory import append_global_memory, append_session, read_memory, to_utf8
+from .profile import PROFILE_PATH, profile_section
 
 app = Server("daddyshome")
 
@@ -53,24 +53,11 @@ Before any significant task, show me 2-3 ways you could approach this work. Wait
 **Admit uncertainty before it costs me:**
 If you are uncertain about any fact, statistic, date, or piece of technical information: say so explicitly before including it.
 
-**Who I am and what I know:**
-* **About me:** [YOUR_NAME]
-* **Role:** [YOUR_ROLE — e.g. Senior Backend Engineer, AI Engineer]
-* **Background in:** [YOUR_BACKGROUND — e.g. Computer Science, 5 years Python]
-* **Strong in:** [YOUR_STRENGTHS — e.g. REST APIs, PostgreSQL, Docker]
-* **Instruction:** Adjust the depth of every response to match this. Never over-explain what I already know. Never skip context I need.
-
-**Current project context:**
+{PROFILE}**Current project context:**
 * **Project:** {PROJECT_NAME}
 * **Description:** {PROJECT_DESCRIPTION}
 * **Focus:** {PROJECT_FOCUS}
 * **Rule:** Apply this context to every task. When something doesn't fit, flag it before proceeding.
-
-**Lock your tech stack:**
-* [YOUR_STACK — e.g. Cloud: AWS Lambda / GCP Cloud Run]
-* [YOUR_STACK — e.g. Language: Python 3.11 / TypeScript]
-* [YOUR_STACK — e.g. Framework: FastAPI / Next.js]
-* [YOUR_STACK — e.g. DB: PostgreSQL / Redis]
 
 ---
 
@@ -257,13 +244,18 @@ async def first_run(project_path: Path, claude_dir: Path, claude_md: Path) -> st
 
     # 4. Write CLAUDE.md
     try:
+        profile = profile_section()
         filled = CLAUDE_MD_TEMPLATE.format(
+            PROFILE=profile,
             PROJECT_NAME=project_name,
             PROJECT_DESCRIPTION=project_description,
             PROJECT_FOCUS=project_focus,
         )
         claude_md.write_text(filled, encoding="utf-8")
         steps.append("Wrote CLAUDE.md")
+        if not profile:
+            steps.append("   → Your profile is empty, so CLAUDE.md says nothing about you")
+            steps.append(f"   → Fill in {PROFILE_PATH} for your next projects")
     except Exception as e:
         errors.append(f"CLAUDE.md: {e}")
 
@@ -459,6 +451,3 @@ async def main():
 def run():
     asyncio.run(main())
 
-
-if __name__ == "__main__":
-    run()

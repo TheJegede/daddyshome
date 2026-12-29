@@ -9,6 +9,7 @@ build/
 *.egg-info/
 .pytest_cache/
 
-# Personal version of server.py — keep local only
-# Rename server.template.py to server.py and fill in your details
+uv.lock
+
+# Older versions kept personal details here — never commit it
 src/server.py

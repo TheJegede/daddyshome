@@ -1,13 +1,12 @@
 # Installation
 
-On Windows, run `install.ps1` from the cloned repo. By hand:
+On Windows, macOS or Linux, with uv and git installed:
 
-```bash
-cd /path/to/daddyshome
-cp src/server.template.py src/server.py   # then fill in your details
-pip install "mcp>=1.0,<2"
-claude mcp add --scope user daddyshome python /path/to/daddyshome/src/server.py
 ```
+uvx --refresh --from git+https://github.com/TheJegede/daddyshome daddyshome install
+```
+
+Then fill in `~/.claude/daddyshome/profile.md` and restart Claude Code.
 
 Then in Claude Code, `/daddyshome` or saying "daddy's home" triggers this skill + MCP.
 
@@ -24,3 +23,4 @@ Then in Claude Code, `/daddyshome` or saying "daddy's home" triggers this skill 
 | `MEMORY.md` | Project | Decision log + session history |
 | `ERRORS.md` | Project | Failure log |
 | `~/.claude/MEMORY.md` | Global | Cross-project session history |
+| `~/.claude/daddyshome/profile.md` | Global | Your details, added to each new `CLAUDE.md` |

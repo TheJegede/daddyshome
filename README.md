@@ -30,56 +30,31 @@ Type `daddyshome` in Claude Code. That's it.
 
 ## Install
 
-### 1. Clone the repo
-
-```powershell
-git clone https://github.com/TheJegede/daddyshome
-cd daddyshome
-```
-
-### 2. Set up your personal server.py
-
-```powershell
-copy src\server.template.py src\server.py
-```
-
-Open `src\server.py` and fill in your details in the `CLAUDE_MD_TEMPLATE` section:
-
-```python
-* **About me:** [YOUR_NAME]
-* **Role:** [YOUR_ROLE]
-* **Background in:** [YOUR_BACKGROUND]
-* **Strong in:** [YOUR_STRENGTHS]
-```
-
-And your tech stack:
-
-```python
-* [YOUR_STACK — e.g. Cloud: AWS Lambda]
-* [YOUR_STACK — e.g. Language: Python 3.11]
-```
-
-### 3. Run the installer
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-The script will:
-- Install Python dependencies
-- Check that the server loads
-- Register the MCP server with Claude Code for all projects (`claude mcp add`)
-- Install the skill to `~/.claude/skills/daddyshome/`
-
-Claude Code runs the server from this folder, so keep it. Re-run the installer if you move it.
-
-### 4. Restart Claude Code
-
-Full quit and reopen. Then open any project and type:
+You need [Claude Code](https://code.claude.com/docs), [git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/getting-started/installation/). Then run this on macOS, Linux or Windows:
 
 ```
-daddyshome
+uvx --refresh --from git+https://github.com/TheJegede/daddyshome daddyshome install
 ```
+
+It installs the server, registers it with Claude Code for all projects, and adds the skill to `~/.claude/skills/daddyshome/`. Python is included: uv downloads it if you don't have it.
+
+Next:
+
+1. Open `~/.claude/daddyshome/profile.md` and fill in your name, role and tech stack. It goes into the `CLAUDE.md` of every project you initialize. Lines you leave blank are skipped.
+2. Restart Claude Code, open any project and type `daddyshome`.
+
+**Update:** quit Claude Code and run the same command again. Your profile is kept.
+
+**Coming from the old `install.ps1`?** Run the command above. It replaces the old registration. Copy your details from `src/server.py` into `~/.claude/daddyshome/profile.md`; the clone is no longer needed after that.
+
+**Uninstall:**
+
+```
+claude mcp remove --scope user daddyshome
+uv tool uninstall daddyshome
+```
+
+Then delete `~/.claude/skills/daddyshome/` and `~/.claude/daddyshome/`.
 
 ---
 
@@ -141,9 +116,9 @@ your-project/
 
 ## Requirements
 
-- Windows (PowerShell installer)
-- Python 3.10+
-- Claude Code with MCP support
+- Windows, macOS or Linux
+- Claude Code
+- uv and git
 
 ---
 
@@ -151,16 +126,24 @@ your-project/
 
 ```
 daddyshome/
-├── src/
-│   ├── server.template.py  # rename to server.py and fill in your details
-│   ├── scanner.py          # token-conscious codebase + PRD scanner
-│   ├── mvp.py              # MVP structure generator + status tracker
-│   ├── settings.py         # settings.json writer
-│   └── memory.py           # MEMORY.md read/write
-├── skill/
-│   └── SKILL.md            # Claude Code skill wrapper
-├── tests/                  # python -m unittest discover tests
-├── install.ps1             # Windows installer
+├── src/daddyshome/
+│   ├── server.py       # MCP server and file templates
+│   ├── install.py      # `daddyshome install`
+│   ├── profile.py      # your details, from ~/.claude/daddyshome/profile.md
+│   ├── scanner.py      # token-conscious codebase + PRD scanner
+│   ├── mvp.py          # MVP structure generator + status tracker
+│   ├── settings.py     # settings.json writer
+│   ├── memory.py       # MEMORY.md read/write
+│   └── skill/          # Claude Code skill wrapper
+├── tests/
 ├── pyproject.toml
 └── README.md
 ```
+
+Run the tests from a clone:
+
+```
+uv run python -m unittest discover tests
+```
+
+To try your own changes in Claude Code, run `uvx --refresh --from . daddyshome install` in the clone.

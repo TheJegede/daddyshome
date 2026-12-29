@@ -1,7 +1,7 @@
 """Run with: python -m unittest discover tests"""
 
 import asyncio
-import importlib.util
+import json
 import os
 import sys
 import tempfile
@@ -10,17 +10,9 @@ from pathlib import Path
 from unittest import mock
 
 SRC = Path(__file__).resolve().parent.parent / "src"
-TEMPLATE = SRC / "server.template.py"
 sys.path.insert(0, str(SRC))
 
-import memory
-import scanner
-import settings
-
-# server.py is each user's private copy, so test the template that ships.
-_spec = importlib.util.spec_from_file_location("server_template", TEMPLATE)
-server = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(server)
+from daddyshome import install, memory, profile, scanner, server, settings
 
 PRD = "# PRD\n## Phase 1: Core 🚀\n- input → output\n## Phase 2: Api\n- Build the api\n"
 
@@ -33,11 +25,15 @@ class DaddyshomeTest(unittest.TestCase):
         self.project = Path(tmp.name) / "project"
         self.project.mkdir()
         self.global_memory = self.home / ".claude" / "MEMORY.md"
-        for name, value in {
-            "GLOBAL_CLAUDE_DIR": self.global_memory.parent,
-            "GLOBAL_MEMORY_PATH": self.global_memory,
-        }.items():
-            patcher = mock.patch.object(memory, name, value)
+        self.profile = self.home / ".claude" / "daddyshome" / "profile.md"
+        self.skill = self.home / ".claude" / "skills" / "daddyshome"
+        for module, name, value in (
+            (memory, "GLOBAL_CLAUDE_DIR", self.global_memory.parent),
+            (memory, "GLOBAL_MEMORY_PATH", self.global_memory),
+            (profile, "PROFILE_PATH", self.profile),
+            (install, "SKILL_PATH", self.skill),
+        ):
+            patcher = mock.patch.object(module, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -56,7 +52,7 @@ class DaddyshomeTest(unittest.TestCase):
         self.assertIn("Errors:\nNone", self.call())
         self.assertIn("input → output", self.read(".claude/mvp/mvp-1/tasks.md"))
         self.assertIn("Decision Log", self.read("MEMORY.md"))
-        self.assertIn("—", self.read("CLAUDE.md"))
+        self.assertIn("—", self.read("ERRORS.md"))
 
     def test_claude_md_without_claude_dir(self):
         self.write("CLAUDE.md", "mine")
@@ -169,7 +165,10 @@ class DaddyshomeTest(unittest.TestCase):
         from mcp.client.stdio import stdio_client
 
         env = {**os.environ, "HOME": str(self.home), "USERPROFILE": str(self.home)}
-        params = StdioServerParameters(command=sys.executable, args=[str(TEMPLATE)], env=env)
+        env["PYTHONPATH"] = str(SRC)
+        params = StdioServerParameters(
+            command=sys.executable, args=["-m", "daddyshome"], env=env
+        )
 
         async def run():
             async with stdio_client(params) as streams, ClientSession(*streams) as session:
@@ -181,6 +180,83 @@ class DaddyshomeTest(unittest.TestCase):
 
         self.assertIn("FIRST RUN", asyncio.run(asyncio.wait_for(run(), 20)))
         self.assertTrue((self.project / ".git").is_dir())
+
+    def test_profile_goes_into_claude_md(self):
+        self.profile.parent.mkdir(parents=True)
+        self.profile.write_text(
+            "* **About me:** Zoë {dev}\n* **Role:** [YOUR_ROLE]\n", encoding="utf-8"
+        )
+        self.assertNotIn("Your profile is empty", self.call())
+        text = self.read("CLAUDE.md")
+        self.assertIn("* **About me:** Zoë {dev}", text)
+        self.assertNotIn("[YOUR_", text)
+
+    def test_unfilled_profile_leaves_no_placeholders(self):
+        for create in (lambda: None, profile.create_profile):
+            create()
+            self.assertEqual(profile.read_profile(), "")
+        self.assertIn("Your profile is empty", self.call())
+        text = self.read("CLAUDE.md")
+        self.assertNotIn("[YOUR_", text)
+        self.assertNotIn("Who I am", text)
+
+    def run_install(self, fail=None, missing=()):
+        calls = []
+
+        def run(cmd, **kwargs):
+            calls.append(cmd)
+            failed = fail is not None and fail in cmd
+            return mock.Mock(returncode=int(failed), stdout="/tools/bin\n", stderr="boom")
+
+        def which(name, path=None):
+            return None if name in missing else f"{path or '/bin'}/{name}"
+
+        with (
+            mock.patch.dict(os.environ),
+            mock.patch.object(install.subprocess, "run", run),
+            mock.patch.object(install.shutil, "which", which),
+            mock.patch("builtins.print"),
+        ):
+            os.environ.pop("UV", None)
+            install.install()
+        return calls
+
+    def test_install_registers_the_server_and_keeps_the_profile(self):
+        calls = self.run_install()
+        self.assertEqual(
+            calls[-1],
+            ["/bin/claude", "mcp", "add", "--scope", "user", "daddyshome", "--",
+             "/tools/bin/daddyshome"],
+        )
+        self.assertTrue((self.skill / "SKILL.md").exists())
+        self.assertTrue((self.skill / "reference" / "mvp-gates.md").exists())
+        self.profile.write_text("mine", encoding="utf-8")
+        self.run_install()
+        self.assertEqual(self.profile.read_text(encoding="utf-8"), "mine")
+
+    def test_install_works_when_nothing_was_registered_before(self):
+        self.assertIn("add", self.run_install(fail="remove")[-1])
+
+    def test_install_stops_on_problems(self):
+        for problem in ({"fail": "install"}, {"fail": "add"},
+                        {"missing": ["uv"]}, {"missing": ["claude"]}):
+            with self.subTest(problem), self.assertRaises(SystemExit) as caught:
+                self.run_install(**problem)
+            self.assertIsInstance(caught.exception.code, str)
+
+    def test_install_uses_the_source_it_was_started_from(self):
+        repo = "https://github.com/TheJegede/daddyshome"
+        git = {"url": repo, "vcs_info": {"vcs": "git", "commit_id": "abc"}}
+        branch = {"url": repo, "vcs_info": {"vcs": "git", "requested_revision": "dev"}}
+        cases = [
+            (git, f"daddyshome @ git+{repo}"),
+            (branch, f"daddyshome @ git+{repo}@dev"),
+            ({"url": "file:///x/y", "dir_info": {}}, "daddyshome @ file:///x/y"),
+        ]
+        for data, expected in cases:
+            dist = mock.Mock(read_text=lambda name, d=data: json.dumps(d))
+            with mock.patch.object(install, "distribution", return_value=dist):
+                self.assertEqual(install.install_source(), expected)
 
 
 if __name__ == "__main__":

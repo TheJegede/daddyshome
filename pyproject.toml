@@ -4,18 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "daddyshome"
-version = "0.1.0"
+version = "0.2.0"
 description = "Claude Code MCP server — project scaffolding and session resumption"
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "mcp>=1.0,<2",
 ]
 
 [project.scripts]
-daddyshome = "server:run"
+daddyshome = "daddyshome.__main__:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
-
-[tool.hatch.build]
-sources = ["src"]
+packages = ["src/daddyshome"]
