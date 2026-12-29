@@ -1,0 +1,41 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Unit tests on the oldest supported Python
+        run: uv run -p 3.10 python -m unittest discover tests
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Install daddyshome, then update it
+        run: |
+          uvx --refresh --from . daddyshome install
+          uvx --refresh --from . daddyshome install
+
+      - name: Check the installed server, skill and registration
+        run: |
+          claude mcp get daddyshome
+          test -f ~/.claude/skills/daddyshome/SKILL.md
+          test -f ~/.claude/daddyshome/profile.md
+          echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            | "$(uv tool dir --bin)/daddyshome" | grep '"name":"daddyshome"'
