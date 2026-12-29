@@ -147,3 +147,9 @@ uv run python -m unittest discover tests
 ```
 
 To try your own changes in Claude Code, run `uvx --refresh --from . daddyshome install` in the clone.
+
+---
+
+## License
+
+[MIT](LICENSE)
