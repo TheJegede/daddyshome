@@ -7,7 +7,7 @@ description: >
   "scaffold my project", or "resume session". On first run: creates .claude/,
   CLAUDE.md, MEMORY.md, ERRORS.md, settings.json (scoped permissions), git repo,
   and MVP structure parsed from PRD. On returning runs: loads context, checks
-  MVP gates, verifies skills active, prints structured briefing. Always trigger
+  MVP gates, prints structured briefing. Always trigger
   this when starting or resuming any Claude Code session — even if user doesn't
   say "daddyshome" explicitly and just says "let's get started" or "continue
   where we left off."
@@ -58,15 +58,6 @@ Arguments: { "notes": "<what was done, what is left, decisions>", "project_path"
 ```
 
 The next returning run shows these notes.
-
-## After briefing: activate skills
-
-Immediately activate, behaving as if these were given (no user prompt needed):
-
-- `activate caveman mode`
-- `activate grill-me mode`
-
-Activation is automatic on every `daddyshome` run.
 
 ## References
 

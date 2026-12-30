@@ -24,7 +24,6 @@ Setup log:
   🔒 MVP 3: Frontend (6 tasks)
 
 ──────────────────────────────────────────────────
-Active skills: caveman, grill-me (auto-activate on session start)
 MVP location: .claude/mvp/
 ──────────────────────────────────────────────────
 Ready. CLAUDE.md is live. Start building.
@@ -51,8 +50,6 @@ MVP status:
 Warnings:
 None
 
-──────────────────────────────────────────────────
-Active skills: caveman, grill-me (auto-activating now)
 ──────────────────────────────────────────────────
 Ready. Pick up where you left off.
 ```
