@@ -55,13 +55,25 @@ def install() -> None:
     if not claude:
         raise SystemExit("FAILED: Claude Code ('claude') was not found. Install it, then re-run.")
 
+    bin_dir = _run(uv, "tool", "dir", "--bin", problem="uv has no tool folder")
+    current = shutil.which("daddyshome", path=bin_dir)
+    if current:
+        try:
+            open(current, "r+b").close()
+        except PermissionError:
+            # Windows locks running programs, and uv would delete half the install before failing
+            raise SystemExit(
+                "FAILED: daddyshome is running, so it cannot be updated. Nothing was changed.\n"
+                "Quit Claude Code, or run this to stop only daddyshome, then re-run the install:\n"
+                "taskkill /f /im daddyshome.exe"
+            )
+
     print("Installing the server...")
     # uvx runs from a cache that can be cleared, so give Claude Code a permanent copy
     _run(
         uv, "tool", "install", "--reinstall-package", "daddyshome", "--force", install_source(),
         problem="uv could not install daddyshome. If it is in use, quit Claude Code and re-run.",
     )
-    bin_dir = _run(uv, "tool", "dir", "--bin", problem="uv has no tool folder")
     server = shutil.which("daddyshome", path=bin_dir)
     if not server:
         raise SystemExit(f"FAILED: daddyshome is missing from {bin_dir}")

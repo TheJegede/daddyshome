@@ -212,7 +212,7 @@ class DaddyshomeTest(unittest.TestCase):
         self.call()
         self.assertIn("**Skills:**\nActivate grill-me.", self.read("CLAUDE.md"))
 
-    def run_install(self, fail=None, missing=()):
+    def run_install(self, fail=None, missing=(), running=False):
         calls = []
 
         def run(cmd, **kwargs):
@@ -227,6 +227,8 @@ class DaddyshomeTest(unittest.TestCase):
             mock.patch.dict(os.environ),
             mock.patch.object(install.subprocess, "run", run),
             mock.patch.object(install.shutil, "which", which),
+            mock.patch.object(install, "open", mock.Mock(
+                side_effect=PermissionError if running else None), create=True),
             mock.patch("builtins.print"),
         ):
             os.environ.pop("UV", None)
@@ -255,6 +257,13 @@ class DaddyshomeTest(unittest.TestCase):
             with self.subTest(problem), self.assertRaises(SystemExit) as caught:
                 self.run_install(**problem)
             self.assertIsInstance(caught.exception.code, str)
+
+    def test_install_changes_nothing_while_the_server_runs(self):
+        with mock.patch.object(install, "_run", return_value="/tools/bin") as run:
+            with self.assertRaisesRegex(SystemExit, "taskkill"):
+                self.run_install(running=True)
+        self.assertEqual([call.args[1:] for call in run.call_args_list], [("tool", "dir", "--bin")])
+        self.assertFalse(self.skill.exists())
 
     def test_install_refuses_to_replace_the_copy_it_runs_from(self):
         (self.project / "uv-receipt.toml").write_text("", encoding="utf-8")
