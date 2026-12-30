@@ -200,6 +200,18 @@ class DaddyshomeTest(unittest.TestCase):
         self.assertNotIn("[YOUR_", text)
         self.assertNotIn("Who I am", text)
 
+    def test_extra_skills_come_only_from_the_profile(self):
+        for text in (self.call(), self.call(), self.read("CLAUDE.md")):
+            self.assertNotRegex(text.lower(), "caveman|grill|active skills")
+        (self.project / "CLAUDE.md").unlink()
+        (self.project / ".claude").rename(self.project / "old")
+        self.profile.parent.mkdir(parents=True, exist_ok=True)
+        self.profile.write_text(
+            "* **About me:** Zoë\n\n**Skills:**\nActivate grill-me.\n", encoding="utf-8"
+        )
+        self.call()
+        self.assertIn("**Skills:**\nActivate grill-me.", self.read("CLAUDE.md"))
+
     def run_install(self, fail=None, missing=()):
         calls = []
 

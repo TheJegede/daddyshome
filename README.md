@@ -16,14 +16,12 @@ Type `daddyshome` in Claude Code. That's it.
 - Updates `~/.claude/MEMORY.md` global session history
 - Runs `git init` if no repo exists
 - Scans for your PRD or implementation plan and generates `.claude/mvp/` structure
-- Auto-activates caveman and grill-me skills
 
 **Returning run** (`.claude/` or `CLAUDE.md` already exists):
 
 - Reads last session from `MEMORY.md`
 - Generates the MVP structure if you have added a PRD since the first run
 - Checks MVP gate status and warns if gates are incomplete
-- Auto-activates skills
 - Prints a structured briefing so you pick up exactly where you left off
 
 ---
@@ -40,7 +38,7 @@ It installs the server, registers it with Claude Code for all projects, and adds
 
 Next:
 
-1. Open `~/.claude/daddyshome/profile.md` and fill in your name, role and tech stack. It goes into the `CLAUDE.md` of every project you initialize. Lines you leave blank are skipped.
+1. Open `~/.claude/daddyshome/profile.md` and fill in your name, role and tech stack. It goes into the `CLAUDE.md` of every project you initialize. Lines you leave blank are skipped. You can add your own rules there too, such as skills to turn on in every session.
 2. Restart Claude Code, open any project and type `daddyshome`.
 
 **Update:** quit Claude Code and run the same command again. Your profile is kept.

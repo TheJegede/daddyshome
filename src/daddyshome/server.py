@@ -32,12 +32,6 @@ CLAUDE_MD_TEMPLATE = """\
 # CLAUDE.md
 
 ## 1. DEFAULTS
-**Session Initialization:**
-At the start of every new session, automatically activate the "caveman mode" skill.
-
-**Grill me (Challenge assumptions):**
-Automatically activate the "grill me" skill. Whenever I make specific suggestions, architectural propositions, or logical assumptions, grill me. Stress-test my ideas to expose potential flaws. Never take my initial propositions at face value.
-
 **Ask clarifying questions constantly:**
 Avoid assumptions at all costs. Before executing any complex logic or system design, ask clarifying questions to ensure we are entirely on the same page.
 
@@ -89,9 +83,6 @@ Maintain `MEMORY.md` in this project. After any significant decision, add an ent
 
 **ERRORS.md failure log:**
 Maintain `ERRORS.md`. When an approach takes more than 2 attempts, log it: What didn't work / What worked instead / Note for next time. Check `ERRORS.md` before suggesting approaches to similar tasks.
-
-**Auto-Activate Skills:**
-At the start of every session, automatically activate: caveman mode, grill-me mode.
 
 ---
 
@@ -151,7 +142,7 @@ async def list_tools() -> list[Tool]:
                 "Initialize or resume a Claude Code project session. "
                 "First run: scaffolds .claude/, CLAUDE.md, MEMORY.md, ERRORS.md, "
                 "settings.json, git repo, and MVP structure from PRD. "
-                "Returning run: loads context, checks MVP gates, activates skills, "
+                "Returning run: loads context, checks MVP gates, "
                 "prints structured briefing."
             ),
             inputSchema={
@@ -355,7 +346,6 @@ Errors:
 {error_log}
 
 {"─" * 50}
-Active skills: caveman, grill-me (auto-activate on session start)
 MVP location: .claude/mvp/
 {"─" * 50}
 Ready. CLAUDE.md is live. Start building.
@@ -435,8 +425,6 @@ MVP status:
 Warnings:
 {warning_block}
 
-{"─" * 50}
-Active skills: caveman, grill-me (auto-activating now)
 {"─" * 50}
 Ready. Pick up where you left off.
 """
