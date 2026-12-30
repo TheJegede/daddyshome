@@ -244,6 +244,12 @@ class DaddyshomeTest(unittest.TestCase):
                 self.run_install(**problem)
             self.assertIsInstance(caught.exception.code, str)
 
+    def test_install_refuses_to_replace_the_copy_it_runs_from(self):
+        (self.project / "uv-receipt.toml").write_text("", encoding="utf-8")
+        with mock.patch.object(sys, "prefix", str(self.project)):
+            with self.assertRaisesRegex(SystemExit, "--isolated"):
+                self.run_install()
+
     def test_install_uses_the_source_it_was_started_from(self):
         repo = "https://github.com/TheJegede/daddyshome"
         git = {"url": repo, "vcs_info": {"vcs": "git", "commit_id": "abc"}}

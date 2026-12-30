@@ -29,8 +29,8 @@ jobs:
 
       - name: Install daddyshome, then update it
         run: |
-          uvx --refresh --from . daddyshome install
-          uvx --refresh --from . daddyshome install
+          uvx --isolated --refresh --from . daddyshome install
+          uvx --isolated --refresh --from . daddyshome install
 
       - name: Check the installed server, skill and registration
         run: |
