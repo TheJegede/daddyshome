@@ -33,7 +33,7 @@ Type `daddyshome` in Claude Code. That's it.
 You need [Claude Code](https://code.claude.com/docs), [git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/getting-started/installation/). Then run this on macOS, Linux or Windows:
 
 ```
-uvx --refresh --from git+https://github.com/TheJegede/daddyshome daddyshome install
+uvx --isolated --refresh --from git+https://github.com/TheJegede/daddyshome daddyshome install
 ```
 
 It installs the server, registers it with Claude Code for all projects, and adds the skill to `~/.claude/skills/daddyshome/`. Python is included: uv downloads it if you don't have it.
@@ -146,7 +146,7 @@ Run the tests from a clone:
 uv run python -m unittest discover tests
 ```
 
-To try your own changes in Claude Code, run `uvx --refresh --from . daddyshome install` in the clone.
+To try your own changes in Claude Code, run `uvx --isolated --refresh --from . daddyshome install` in the clone.
 
 ---
 

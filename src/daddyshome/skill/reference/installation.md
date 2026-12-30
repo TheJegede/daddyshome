@@ -3,7 +3,7 @@
 On Windows, macOS or Linux, with uv and git installed:
 
 ```
-uvx --refresh --from git+https://github.com/TheJegede/daddyshome daddyshome install
+uvx --isolated --refresh --from git+https://github.com/TheJegede/daddyshome daddyshome install
 ```
 
 Then fill in `~/.claude/daddyshome/profile.md` and restart Claude Code.

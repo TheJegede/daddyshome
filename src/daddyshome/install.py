@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from importlib.metadata import distribution
 from pathlib import Path
 
@@ -41,6 +42,12 @@ def _run(*cmd: str, problem: str) -> str:
 
 
 def install() -> None:
+    # Once installed, plain uvx reuses that copy, and Windows cannot replace a running program
+    if (Path(sys.prefix) / "uv-receipt.toml").exists():
+        raise SystemExit(
+            "FAILED: the installed copy cannot replace itself. Run this instead:\n"
+            f"uvx --isolated --refresh --from {REPO} daddyshome install"
+        )
     uv = os.environ.get("UV") or shutil.which("uv")
     if not uv:
         raise SystemExit("FAILED: uv was not found. See https://docs.astral.sh/uv/")
